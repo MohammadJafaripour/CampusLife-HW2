@@ -116,6 +116,24 @@ void main() {
     },
   );
 
+  test(
+    'keeps a pending inexact alarm while its activity is still ahead',
+    () async {
+      final store = CampusStore(await demo(), clock: () => now);
+      await store.load();
+      await store.edit((data) {
+        data.item(23)!.date = now.add(const Duration(minutes: 30));
+        data.item(23)!.remindMinutes = 60;
+      });
+      final candidate = reminderPlan(
+        store.data,
+        now,
+      ).firstWhere((item) => item.key == 'item-23');
+      expect(candidate.at.isBefore(now), isTrue);
+      expect(candidate.entry.time.isAfter(now), isTrue);
+    },
+  );
+
   testWidgets('edits the assignment checklist and persists progress', (
     tester,
   ) async {

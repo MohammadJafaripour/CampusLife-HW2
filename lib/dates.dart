@@ -11,11 +11,12 @@ extension CampusDates on BuildContext {
     bool weekday = false,
   }) {
     final material = MaterialLocalizations.of(this);
+    if (!persian && year && weekday) return material.formatFullDate(date);
     final parts = Jalali.fromDateTime(date).formatter;
     final label = persian
         ? digits('${parts.d} ${parts.mN}${year ? ' ${parts.yyyy}' : ''}')
         : year
-        ? material.formatMediumDate(date)
+        ? material.formatShortDate(date)
         : material.formatShortMonthDay(date);
     if (!weekday) return label;
     return '${weekdayName(date.weekday)}${tr('،', ',')} $label';

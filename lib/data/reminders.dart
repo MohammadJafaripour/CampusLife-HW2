@@ -45,7 +45,6 @@ List<CampusReminder> reminderPlan(CampusData data, DateTime now) {
   CampusReminder? upcoming(AgendaEntry entry, int minutes, String key) {
     if (minutes < 0 || !entry.time.isAfter(now)) return null;
     final at = entry.time.subtract(Duration(minutes: minutes));
-    if (!at.isAfter(now)) return null;
     return CampusReminder(key, at, entry);
   }
 

@@ -265,7 +265,11 @@ class RemindersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = context.campus;
-    final reminders = reminderPlan(store.data, store.now());
+    final now = store.now();
+    final reminders = reminderPlan(
+      store.data,
+      now,
+    ).where((entry) => entry.at.isAfter(now));
     return Scaffold(
       appBar: AppBar(
         title: CampusTitle(
