@@ -7,6 +7,8 @@ import 'design.dart';
 import 'onboarding.dart';
 import 'forms.dart';
 import 'screens/courses.dart';
+import 'screens/home.dart';
+import 'screens/calendar.dart';
 import 'screens/semesters.dart';
 import 'screens/timetable.dart';
 
@@ -172,10 +174,10 @@ class _CampusShellState extends State<CampusShell> {
       body: IndexedStack(
         index: tab,
         children: [
-          Scaffold(appBar: AppBar(title: CampusTitle(tabs[0].$1))),
+          HomePage(openTab: (value) => setState(() => tab = value)),
           const TimetablePage(),
           const CoursesPage(),
-          Scaffold(appBar: AppBar(title: CampusTitle(tabs[3].$1))),
+          const CalendarPage(),
           Scaffold(
             appBar: AppBar(title: CampusTitle(tabs[4].$1)),
             body: CampusList(
