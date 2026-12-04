@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
 
 dev_dependencies:
   flutter_test:
@@ -19,3 +21,10 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/campuslife.png
+  fonts:
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/Vazirmatn.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
