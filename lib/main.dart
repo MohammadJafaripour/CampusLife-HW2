@@ -5,6 +5,10 @@ import 'app_scope.dart';
 import 'data/store.dart';
 import 'design.dart';
 import 'onboarding.dart';
+import 'forms.dart';
+import 'screens/courses.dart';
+import 'screens/semesters.dart';
+import 'screens/timetable.dart';
 
 void main() => runApp(const CampusLife());
 
@@ -165,8 +169,26 @@ class _CampusShellState extends State<CampusShell> {
       (context.tr('پروفایل', 'Profile'), Icons.person_outline, Icons.person),
     ];
     return Scaffold(
-      appBar: AppBar(title: CampusTitle(tabs[tab].$1)),
-      body: const SizedBox.expand(),
+      body: IndexedStack(
+        index: tab,
+        children: [
+          Scaffold(appBar: AppBar(title: CampusTitle(tabs[0].$1))),
+          const TimetablePage(),
+          const CoursesPage(),
+          Scaffold(appBar: AppBar(title: CampusTitle(tabs[3].$1))),
+          Scaffold(
+            appBar: AppBar(title: CampusTitle(tabs[4].$1)),
+            body: CampusList(
+              children: [
+                CampusCard(
+                  onTap: () => openCampusPage(context, const SemestersPage()),
+                  child: Text(context.tr('مدیریت نیم‌سال‌ها', 'Semesters')),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (value) => setState(() => tab = value),
