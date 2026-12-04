@@ -8,16 +8,33 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
     private val documents = Documents(this)
+    private val reminders = ReminderBridge(this)
+    private var channel: MethodChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ir.sharif.mp.s401105797/campuslife")
-            .setMethodCallHandler { call, result ->
+        reminders.destination = intent.getStringExtra(ReminderBridge.TARGET)
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ir.sharif.mp.s401105797/campuslife")
+        channel?.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "dataPath" -> result.success(File(filesDir, "campuslife.json").absolutePath)
-                    else -> if (!documents.handle(call, result)) result.notImplemented() else Unit
+                    else -> if (!documents.handle(call, result) && !reminders.handle(call, result)) {
+                        result.notImplemented()
+                    } else Unit
                 }
             }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        reminders.destination = intent.getStringExtra(ReminderBridge.TARGET)
+        if (reminders.destination != null) channel?.invokeMethod("reminderTapped", null)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, results: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, results)
+        reminders.permissionResult(requestCode, results)
     }
 
     @Deprecated("The host Activity forwards the Storage Access Framework result here.")

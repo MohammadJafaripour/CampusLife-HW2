@@ -3,10 +3,13 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app_scope.dart';
 import 'data/store.dart';
+import 'data/reminders.dart';
 import 'design.dart';
 import 'onboarding.dart';
 import 'screens/courses.dart';
 import 'screens/home.dart';
+import 'screens/agenda_views.dart';
+import 'screens/items.dart';
 import 'screens/calendar.dart';
 import 'screens/profile.dart';
 import 'screens/timetable.dart';
@@ -25,10 +28,25 @@ class CampusLife extends StatefulWidget {
 class _CampusLifeState extends State<CampusLife> {
   CampusStore? store;
   bool failed = false;
+  final navigation = GlobalKey<NavigatorState>();
+  AppLifecycleListener? lifecycle;
+
+  bool get native => widget.storage == null;
 
   @override
   void initState() {
     super.initState();
+    if (native) {
+      lifecycle = AppLifecycleListener(
+        onResume: () {
+          refreshAlerts();
+          openReminder();
+        },
+      );
+      campusPlatform.setMethodCallHandler((call) async {
+        if (call.method == 'reminderTapped') await openReminder();
+      });
+    }
     load();
   }
 
@@ -49,6 +67,11 @@ class _CampusLifeState extends State<CampusLife> {
         return;
       }
       setState(() => store = next);
+      if (native) {
+        next.addListener(refreshAlerts);
+        refreshAlerts();
+        WidgetsBinding.instance.addPostFrameCallback((_) => openReminder());
+      }
     } catch (_) {
       if (mounted) setState(() => failed = true);
     }
@@ -56,8 +79,48 @@ class _CampusLifeState extends State<CampusLife> {
 
   @override
   void dispose() {
+    if (native) campusPlatform.setMethodCallHandler(null);
+    lifecycle?.dispose();
     store?.dispose();
     super.dispose();
+  }
+
+  Future<void> refreshAlerts() async {
+    final current = store;
+    if (current == null) return;
+    try {
+      await syncCampusReminders(current);
+    } catch (error) {
+      debugPrint('CampusLife could not update reminders: $error');
+    }
+  }
+
+  Future<void> openReminder() async {
+    final nav = navigation.currentState;
+    if (!mounted || nav == null || store?.data.settings.onboarded != true) {
+      return;
+    }
+    final destination = await campusPlatform.invokeMethod<String>(
+      'reminderTarget',
+    );
+    if (destination == null || !mounted || !nav.mounted) return;
+    final parts = destination.split(':');
+    if (parts.length < 2) return;
+    final id = int.tryParse(parts[1]);
+    if (id == null) return;
+    if (parts[0] == 'item' && store?.data.item(id) != null) {
+      nav.push<void>(MaterialPageRoute(builder: (_) => ItemPage(id)));
+    } else if (parts[0] == 'meeting' && parts.length == 3) {
+      final millis = int.tryParse(parts[2]);
+      if (millis != null) {
+        nav.push<void>(
+          MaterialPageRoute(
+            builder: (_) =>
+                MeetingPage(id, DateTime.fromMillisecondsSinceEpoch(millis)),
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -101,6 +164,7 @@ class _CampusLifeState extends State<CampusLife> {
           final mode = ThemeMode.values.byName(settings.theme);
           return MaterialApp(
             title: 'CampusLife',
+            navigatorKey: navigation,
             debugShowCheckedModeBanner: false,
             locale: locale,
             supportedLocales: const [Locale('fa'), Locale('en')],

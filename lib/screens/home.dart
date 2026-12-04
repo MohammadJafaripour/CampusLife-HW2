@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../app_scope.dart';
 import '../data/agenda.dart';
 import '../data/models.dart';
+import '../data/reminders.dart';
 import '../dates.dart';
 import '../design.dart';
 import '../forms.dart';
 import 'agenda_views.dart';
 import 'courses.dart';
 import 'items.dart';
+import 'notification_settings.dart';
 import 'search.dart';
 import 'timetable.dart';
 
@@ -263,22 +265,52 @@ class RemindersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = context.campus;
-    final agenda = upcomingAgenda(store.data, store.now());
+    final reminders = reminderPlan(store.data, store.now());
     return Scaffold(
       appBar: AppBar(
         title: CampusTitle(
-          context.tr('یادآورها و اعلان‌ها', 'Reminders and notifications'),
-          subtitle: context.tr('اعلان‌های محلی', 'Local notifications'),
+          context.tr('???????? ? ????????', 'Reminders and notifications'),
+          subtitle: context.tr('????????? ????', 'Local notifications'),
         ),
+        actions: [
+          IconButton(
+            tooltip: context.tr('??????? ????????', 'Notification settings'),
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () =>
+                openCampusPage(context, const NotificationSettingsPage()),
+          ),
+        ],
       ),
       body: CampusList(
         children: [
-          for (final entry in agenda) AgendaCard(entry, showTime: false),
-          if (agenda.isEmpty)
+          if (!store.data.settings.alerts)
+            CampusCard(
+              child: Text(
+                context.tr(
+                  '????? ?????? ????? ???.',
+                  'Device notifications are off.',
+                ),
+              ),
+            ),
+          for (final reminder in reminders.take(40))
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    '${context.calendarDate(reminder.at, weekday: true)} ? ${context.clockTime(reminder.at)}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                AgendaCard(reminder.entry, showTime: false),
+              ],
+            ),
+          if (reminders.isEmpty)
             CampusEmpty(
               title: context.tr(
-                'فعالیت آینده‌ای وجود ندارد.',
-                'No upcoming activities.',
+                '?????? ???????? ???? ?????.',
+                'No upcoming reminders.',
               ),
             ),
         ],

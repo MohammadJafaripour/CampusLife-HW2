@@ -12,6 +12,7 @@ import '../forms.dart';
 import '../onboarding.dart';
 import 'courses.dart';
 import 'semesters.dart';
+import 'notification_settings.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -136,6 +137,15 @@ class ProfilePage extends StatelessWidget {
             title: context.tr('زبان و تقویم', 'Language and calendar'),
             subtitle: settings.locale == 'fa' ? 'فارسی' : 'English',
             onTap: () => openCampusForm(context, LanguageForm(settings)),
+          ),
+          SettingCard(
+            icon: Icons.notifications_outlined,
+            title: context.tr(
+              '???????? ? ????????',
+              'Notifications and reminders',
+            ),
+            onTap: () =>
+                openCampusPage(context, const NotificationSettingsPage()),
           ),
           SettingCard(
             icon: Icons.backup_outlined,
