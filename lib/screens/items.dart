@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
@@ -7,6 +5,7 @@ import '../data/models.dart';
 import '../dates.dart';
 import '../design.dart';
 import '../forms.dart';
+import '../documents.dart';
 import 'courses.dart';
 
 extension ItemLabels on BuildContext {
@@ -399,13 +398,7 @@ class ItemPage extends StatelessWidget {
           if (item.poster != null)
             CampusCard(
               padding: EdgeInsets.zero,
-              child: Image.memory(
-                base64Decode(item.poster!),
-                height: 180,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) =>
-                    const Icon(Icons.broken_image_outlined),
-              ),
+              child: CampusImage(item.poster, height: 180, fit: BoxFit.contain),
             ),
           if (isChecklist)
             AssignmentPanel(item, readOnly: readOnly, showTitle: false)
@@ -683,6 +676,7 @@ class _AcademicFormState extends State<AcademicForm> {
   late String place = widget.existing?.place ?? '';
   late String organizer = widget.existing?.organizer ?? '';
   late String seat = widget.existing?.seat ?? '';
+  late String? poster = widget.existing?.poster;
   late EventCategory category =
       widget.existing?.category ?? EventCategory.academic;
   late ExamType type =
@@ -833,6 +827,12 @@ class _AcademicFormState extends State<AcademicForm> {
             lines: 3,
             onSave: (value) => tasks = value,
           ),
+        if (isEvent)
+          CampusPhotoField(
+            label: context.tr('?????? ?????', 'Choose poster'),
+            image: poster,
+            onChange: (value) => setState(() => poster = value),
+          ),
         if (kind != ItemKind.project)
           ReminderChoice(
             value: reminders,
@@ -883,7 +883,7 @@ class _AcademicFormState extends State<AcademicForm> {
             remindMinutes: reminders,
             checklist: newChecks,
             extensions: old?.extensions,
-            poster: old?.poster,
+            poster: poster,
           );
           final index = data.items.indexWhere((item) => item.id == entry.id);
           if (index < 0) {

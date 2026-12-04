@@ -5,11 +5,10 @@ import 'app_scope.dart';
 import 'data/store.dart';
 import 'design.dart';
 import 'onboarding.dart';
-import 'forms.dart';
 import 'screens/courses.dart';
 import 'screens/home.dart';
 import 'screens/calendar.dart';
-import 'screens/semesters.dart';
+import 'screens/profile.dart';
 import 'screens/timetable.dart';
 
 void main() => runApp(const CampusLife());
@@ -178,17 +177,7 @@ class _CampusShellState extends State<CampusShell> {
           const TimetablePage(),
           const CoursesPage(),
           const CalendarPage(),
-          Scaffold(
-            appBar: AppBar(title: CampusTitle(tabs[4].$1)),
-            body: CampusList(
-              children: [
-                CampusCard(
-                  onTap: () => openCampusPage(context, const SemestersPage()),
-                  child: Text(context.tr('مدیریت نیم‌سال‌ها', 'Semesters')),
-                ),
-              ],
-            ),
-          ),
+          const ProfilePage(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
