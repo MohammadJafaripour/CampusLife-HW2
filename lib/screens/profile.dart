@@ -142,7 +142,7 @@ class ProfilePage extends StatelessWidget {
           SettingCard(
             icon: Icons.notifications_outlined,
             title: context.tr(
-              '???????? ? ????????',
+              'اعلان‌ها و یادآورها',
               'Notifications and reminders',
             ),
             onTap: () =>
@@ -156,8 +156,8 @@ class ProfilePage extends StatelessWidget {
           ),
           SettingCard(
             icon: Icons.fingerprint,
-            title: context.tr('????? ? ????', 'App lock and security'),
-            subtitle: context.tr('??? ? ?????????', 'PIN and biometrics'),
+            title: context.tr('امنیت و ورود', 'App lock and security'),
+            subtitle: context.tr('پین و زیست‌سنجی', 'PIN and biometrics'),
             onTap: () => openCampusPage(context, const SecuritySettingsPage()),
           ),
         ],

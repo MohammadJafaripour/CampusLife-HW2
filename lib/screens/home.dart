@@ -269,12 +269,12 @@ class RemindersPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: CampusTitle(
-          context.tr('???????? ? ????????', 'Reminders and notifications'),
-          subtitle: context.tr('????????? ????', 'Local notifications'),
+          context.tr('یادآورها و اعلان‌ها', 'Reminders and notifications'),
+          subtitle: context.tr('اعلان‌های محلی', 'Local notifications'),
         ),
         actions: [
           IconButton(
-            tooltip: context.tr('??????? ????????', 'Notification settings'),
+            tooltip: context.tr('تنظیمات اعلان‌ها', 'Notification settings'),
             icon: const Icon(Icons.settings_outlined),
             onPressed: () =>
                 openCampusPage(context, const NotificationSettingsPage()),
@@ -287,7 +287,7 @@ class RemindersPage extends StatelessWidget {
             CampusCard(
               child: Text(
                 context.tr(
-                  '????? ?????? ????? ???.',
+                  'اعلان دستگاه خاموش است.',
                   'Device notifications are off.',
                 ),
               ),
@@ -309,7 +309,7 @@ class RemindersPage extends StatelessWidget {
           if (reminders.isEmpty)
             CampusEmpty(
               title: context.tr(
-                '?????? ???????? ???? ?????.',
+                'یادآور آینده‌ای وجود ندارد.',
                 'No upcoming reminders.',
               ),
             ),

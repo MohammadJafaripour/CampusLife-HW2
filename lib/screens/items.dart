@@ -829,7 +829,7 @@ class _AcademicFormState extends State<AcademicForm> {
           ),
         if (isEvent)
           CampusPhotoField(
-            label: context.tr('?????? ?????', 'Choose poster'),
+            label: context.tr('انتخاب پوستر', 'Choose poster'),
             image: poster,
             onChange: (value) => setState(() => poster = value),
           ),
