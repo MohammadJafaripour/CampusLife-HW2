@@ -6,6 +6,7 @@ import 'data/store.dart';
 import 'data/reminders.dart';
 import 'design.dart';
 import 'onboarding.dart';
+import 'security.dart';
 import 'screens/courses.dart';
 import 'screens/home.dart';
 import 'screens/agenda_views.dart';
@@ -30,6 +31,10 @@ class _CampusLifeState extends State<CampusLife> {
   bool failed = false;
   final navigation = GlobalKey<NavigatorState>();
   AppLifecycleListener? lifecycle;
+  LockStatus lock = const LockStatus();
+  bool locked = false;
+  DateTime? backgroundedAt;
+  String? queuedReminder;
 
   bool get native => widget.storage == null;
 
@@ -38,10 +43,8 @@ class _CampusLifeState extends State<CampusLife> {
     super.initState();
     if (native) {
       lifecycle = AppLifecycleListener(
-        onResume: () {
-          refreshAlerts();
-          openReminder();
-        },
+        onPause: () => backgroundedAt = DateTime.now(),
+        onResume: onForeground,
       );
       campusPlatform.setMethodCallHandler((call) async {
         if (call.method == 'reminderTapped') await openReminder();
@@ -55,6 +58,7 @@ class _CampusLifeState extends State<CampusLife> {
       final storage = widget.storage ?? await FileCampusStorage.open();
       final next = CampusStore(storage, clock: widget.clock);
       await next.load();
+      final loadedLock = native ? await LockStatus.read() : const LockStatus();
       if (!mounted) {
         next.dispose();
         return;
@@ -66,7 +70,11 @@ class _CampusLifeState extends State<CampusLife> {
         next.dispose();
         return;
       }
-      setState(() => store = next);
+      setState(() {
+        store = next;
+        lock = loadedLock;
+        locked = loadedLock.enabled;
+      });
       if (native) {
         next.addListener(refreshAlerts);
         refreshAlerts();
@@ -85,6 +93,28 @@ class _CampusLifeState extends State<CampusLife> {
     super.dispose();
   }
 
+  Future<void> onForeground() async {
+    refreshAlerts();
+    final paused = backgroundedAt;
+    backgroundedAt = null;
+    if (store != null &&
+        paused != null &&
+        DateTime.now().difference(paused).inSeconds >= 30) {
+      try {
+        final current = await LockStatus.read();
+        if (!mounted) return;
+        setState(() {
+          lock = current;
+          locked = current.enabled;
+        });
+        if (locked) FocusManager.instance.primaryFocus?.unfocus();
+      } catch (_) {
+        if (mounted && lock.enabled) setState(() => locked = true);
+      }
+    }
+    await openReminder();
+  }
+
   Future<void> refreshAlerts() async {
     final current = store;
     if (current == null) return;
@@ -97,13 +127,21 @@ class _CampusLifeState extends State<CampusLife> {
 
   Future<void> openReminder() async {
     final nav = navigation.currentState;
-    if (!mounted || nav == null || store?.data.settings.onboarded != true) {
+    if (!mounted ||
+        locked ||
+        nav == null ||
+        store?.data.settings.onboarded != true) {
       return;
     }
-    final destination = await campusPlatform.invokeMethod<String>(
-      'reminderTarget',
-    );
+    final destination =
+        queuedReminder ??
+        await campusPlatform.invokeMethod<String>('reminderTarget');
     if (destination == null || !mounted || !nav.mounted) return;
+    if (locked) {
+      queuedReminder = destination;
+      return;
+    }
+    queuedReminder = null;
     final parts = destination.split(':');
     if (parts.length < 2) return;
     final id = int.tryParse(parts[1]);
@@ -165,6 +203,28 @@ class _CampusLifeState extends State<CampusLife> {
           return MaterialApp(
             title: 'CampusLife',
             navigatorKey: navigation,
+            builder: (context, child) => Stack(
+              fit: StackFit.expand,
+              children: [
+                Offstage(
+                  offstage: locked,
+                  child: ExcludeFocus(
+                    excluding: locked,
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                ),
+                if (locked)
+                  LockScreen(
+                    status: lock,
+                    onUnlock: () {
+                      setState(() => locked = false);
+                      WidgetsBinding.instance.addPostFrameCallback(
+                        (_) => openReminder(),
+                      );
+                    },
+                  ),
+              ],
+            ),
             debugShowCheckedModeBanner: false,
             locale: locale,
             supportedLocales: const [Locale('fa'), Locale('en')],

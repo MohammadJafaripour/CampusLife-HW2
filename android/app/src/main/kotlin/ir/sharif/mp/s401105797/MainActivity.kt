@@ -9,6 +9,7 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     private val documents = Documents(this)
     private val reminders = ReminderBridge(this)
+    private val campusLock = CampusLock(this)
     private var channel: MethodChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -18,7 +19,7 @@ class MainActivity : FlutterActivity() {
         channel?.setMethodCallHandler { call, result ->
                 when (call.method) {
                     "dataPath" -> result.success(File(filesDir, "campuslife.json").absolutePath)
-                    else -> if (!documents.handle(call, result) && !reminders.handle(call, result)) {
+                    else -> if (!documents.handle(call, result) && !reminders.handle(call, result) && !campusLock.handle(call, result)) {
                         result.notImplemented()
                     } else Unit
                 }

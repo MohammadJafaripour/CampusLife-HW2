@@ -10,6 +10,7 @@ import '../design.dart';
 import '../documents.dart';
 import '../forms.dart';
 import '../onboarding.dart';
+import '../security.dart';
 import 'courses.dart';
 import 'semesters.dart';
 import 'notification_settings.dart';
@@ -152,6 +153,12 @@ class ProfilePage extends StatelessWidget {
             title: context.tr('پشتیبان‌گیری', 'Backups'),
             subtitle: context.tr('پشتیبان و بازیابی', 'Export and restore'),
             onTap: () => openCampusPage(context, const DataManagementPage()),
+          ),
+          SettingCard(
+            icon: Icons.fingerprint,
+            title: context.tr('????? ? ????', 'App lock and security'),
+            subtitle: context.tr('??? ? ?????????', 'PIN and biometrics'),
+            onTap: () => openCampusPage(context, const SecuritySettingsPage()),
           ),
         ],
       ),
