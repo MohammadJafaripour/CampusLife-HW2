@@ -1,9 +1,11 @@
+import 'package:campuslife/data/store.dart';
 import 'package:campuslife/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets('changes language and navigates from onboarding', (tester) async {
-    await tester.pumpWidget(const CampusLife());
+    final storage = MemoryCampusStorage();
+    await tester.pumpWidget(CampusLife(storage: storage));
     await tester.pumpAndSettle();
     await tester.tap(find.text('شروع'));
     await tester.pumpAndSettle();

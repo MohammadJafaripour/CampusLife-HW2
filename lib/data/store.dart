@@ -1,0 +1,102 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import 'mock_data.dart';
+import 'models.dart';
+
+const campusPlatform = MethodChannel('ir.sharif.mp.s401105797/campuslife');
+
+abstract interface class CampusStorage {
+  Future<String?> read();
+  Future<void> write(String text);
+}
+
+class FileCampusStorage implements CampusStorage {
+  FileCampusStorage(this.file);
+  final File file;
+
+  static Future<FileCampusStorage> open() async {
+    final filename = await campusPlatform.invokeMethod<String>('dataPath');
+    if (filename == null) {
+      throw StateError('CampusLife storage is unavailable.');
+    }
+    return FileCampusStorage(File(filename));
+  }
+
+  @override
+  Future<String?> read() async =>
+      await file.exists() ? file.readAsString() : null;
+
+  @override
+  Future<void> write(String text) async {
+    final pending = File('${file.path}.pending');
+    await pending.writeAsString(text, flush: true);
+    await pending.rename(file.path);
+  }
+}
+
+class MemoryCampusStorage implements CampusStorage {
+  String? _text;
+
+  @override
+  Future<String?> read() async => _text;
+
+  @override
+  Future<void> write(String text) async => _text = text;
+}
+
+class CampusStore extends ChangeNotifier {
+  CampusStore(this.storage, {DateTime Function()? clock})
+    : now = clock ?? DateTime.now;
+
+  final CampusStorage storage;
+  final DateTime Function() now;
+  late CampusData _data;
+  Future<void> _pending = Future.value();
+
+  CampusData get data => _data;
+
+  Future<void> load() async {
+    final text = await storage.read();
+    if (text == null) {
+      final mock = makeMockData(now());
+      await storage.write(jsonEncode(mock.toJson()));
+      _data = mock;
+      return;
+    }
+    _data = decode(text);
+  }
+
+  static CampusData decode(String text) =>
+      CampusData.fromJson(Map<String, Object?>.from(jsonDecode(text) as Map));
+
+  String export() => const JsonEncoder.withIndent(
+    '  ',
+  ).convert({...data.toJson(), 'exportedAt': now().toUtc().toIso8601String()});
+
+  Future<void> edit(void Function(CampusData) update) => _write(() {
+    final copy = CampusData.fromJson(data.toJson());
+    update(copy);
+    return copy;
+  });
+
+  Future<void> restore(String text) => _write(() => decode(text));
+
+  Future<void> _write(CampusData Function() prepare) {
+    final operation = _pending.then((_) async {
+      final next = prepare();
+      next.validate();
+      await storage.write(jsonEncode(next.toJson()));
+      _data = next;
+      notifyListeners();
+    });
+    _pending = operation.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    return operation;
+  }
+}
