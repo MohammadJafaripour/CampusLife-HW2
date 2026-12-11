@@ -1,4 +1,5 @@
 name: Android APK release
+run-name: Android APK ${{ inputs.tag || github.ref_name }}
 
 on:
   push:
@@ -141,6 +142,11 @@ jobs:
             fi
             exit 0
           fi
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          notes="$RUNNER_TEMP/campuslife-release-notes.md"
+          printf '%s\n\n%s\n' \
+            "بستهٔ نصب اندروید برای گوشی‌های ARM64، ساخته و امضاشده در GitHub Actions. جزئیات نسخه و راهنمای انتقال اطلاعات در گزارش پروژه آمده است." \
+            "[مشاهدهٔ اجرای ساخت $RELEASE_TAG در GitHub Actions]($run_url)" > "$notes"
           gh release create "$RELEASE_TAG" "$apk" --verify-tag \
             --title "CampusLife ${RELEASE_TAG#v}" \
-            --notes "بستهٔ نصب اندروید برای گوشی‌های ARM64، ساخته و امضاشده در GitHub Actions. جزئیات نسخه و راهنمای انتقال اطلاعات در گزارش پروژه آمده است."
+            --notes-file "$notes"
