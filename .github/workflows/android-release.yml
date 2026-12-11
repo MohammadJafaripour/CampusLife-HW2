@@ -1,0 +1,131 @@
+name: Android APK release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      digest: ${{ steps.verify.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Check the version tag
+        run: |
+          version=$(awk '/^version:/ {print $2}' pubspec.yaml)
+          if [[ ! "$version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)$ ]]; then
+            echo "::error::Expected a Flutter release version with a build number."
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_NAME" != "v${BASH_REMATCH[1]}" ]]; then
+            echo "::error::The Git tag must match the version in pubspec.yaml."
+            exit 1
+          fi
+          echo "RELEASE_VERSION=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+          echo "RELEASE_CODE=$((2000 + BASH_REMATCH[2]))" >> "$GITHUB_ENV"
+
+      - name: Install Flutter and Android build tools
+        run: |
+          git clone --quiet --depth 1 --branch 3.47.9 \
+            https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = c197ca5199e9ee5661e865596c9c07294dfab51c
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          sdkmanager --licenses < <(yes) >/dev/null
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+
+      - name: Get Dart dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build and sign the ARM64 APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          CAMPUSLIFE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [[ -z "$KEYSTORE_BASE64" || -z "$CAMPUSLIFE_KEYSTORE_PASSWORD" ]]; then
+            echo "::error::Set both Android release signing secrets."
+            exit 1
+          fi
+          umask 077
+          CAMPUSLIFE_RELEASE_KEYSTORE=$(mktemp "$RUNNER_TEMP/campuslife-release.XXXXXX")
+          export CAMPUSLIFE_RELEASE_KEYSTORE
+          trap 'rm -f -- "$CAMPUSLIFE_RELEASE_KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$CAMPUSLIFE_RELEASE_KEYSTORE"
+          unset KEYSTORE_BASE64
+          flutter build apk --release --target-platform=android-arm64 --split-per-abi --no-pub
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk CampusLife-arm64-v8a.apk
+
+      - name: Verify APK before publication
+        id: verify
+        env:
+          EXPECTED_SIGNER: ${{ vars.ANDROID_SIGNER_SHA256 }}
+        run: |
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          apk=CampusLife-arm64-v8a.apk
+          certificates=$("$tools/apksigner" verify --print-certs "$apk")
+          signer=$(awk -F ': ' '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print tolower($2)}' <<< "$certificates")
+          if [[ -z "$EXPECTED_SIGNER" || "$signer" != "$EXPECTED_SIGNER" ]]; then
+            echo "::error::The APK does not use the configured release certificate."
+            exit 1
+          fi
+          badging=$("$tools/aapt" dump badging "$apk")
+          grep -F "package: name='ir.sharif.mp.s401105797' versionCode='$RELEASE_CODE' versionName='$RELEASE_VERSION'" <<< "$badging"
+          grep -Fx "application-label:'401105797'" <<< "$badging"
+          grep -Fx "native-code: 'arm64-v8a'" <<< "$badging"
+          echo "digest=$(sha256sum "$apk" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: signed-android-apk
+          path: CampusLife-arm64-v8a.apk
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: signed-android-apk
+
+      - name: Publish the verified APK
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          APK_DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          apk=CampusLife-arm64-v8a.apk
+          printf '%s  %s\n' "$APK_DIGEST" "$apk" | sha256sum --check -
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            published=$(gh api "repos/$GH_REPO/releases/tags/$GITHUB_REF_NAME" \
+              --jq '.assets[] | select(.name == "CampusLife-arm64-v8a.apk") | .digest')
+            if [[ "$published" != "sha256:$APK_DIGEST" ]]; then
+              echo "::error::A release exists with a different APK. Its asset was preserved."
+              exit 1
+            fi
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" "$apk" --verify-tag \
+            --title "CampusLife ${GITHUB_REF_NAME#v}" \
+            --notes "بستهٔ نصب اندروید برای گوشی‌های ARM64، ساخته و امضاشده در GitHub Actions. جزئیات نسخه و راهنمای انتقال اطلاعات در گزارش پروژه آمده است."

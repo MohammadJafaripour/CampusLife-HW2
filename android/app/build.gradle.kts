@@ -4,6 +4,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val releaseKeystore = providers.environmentVariable("CAMPUSLIFE_RELEASE_KEYSTORE")
+val releasePassword = providers.environmentVariable("CAMPUSLIFE_KEYSTORE_PASSWORD")
+
 android {
     namespace = "ir.sharif.mp.s401105797"
     compileSdk = flutter.compileSdkVersion
@@ -29,10 +32,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (releaseKeystore.isPresent) {
+            create("campusRelease") {
+                storeFile = file(releaseKeystore.get())
+                storeType = "PKCS12"
+                storePassword = releasePassword.get()
+                keyAlias = "campuslife"
+                keyPassword = releasePassword.get()
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Use the local development key for the installable coursework APK.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("campusRelease") ?: signingConfigs.getByName("debug")
         }
     }
 }
