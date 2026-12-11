@@ -15,6 +15,8 @@ import 'courses.dart';
 import 'semesters.dart';
 import 'notification_settings.dart';
 
+const defaultProfileAvatar = 'assets/profile/default-avatar.webp';
+
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
@@ -47,6 +49,7 @@ class ProfilePage extends StatelessWidget {
                   child: ClipOval(
                     child: CampusImage(
                       settings.avatar,
+                      fallbackAsset: defaultProfileAvatar,
                       width: 64,
                       height: 64,
                       fit: BoxFit.cover,
@@ -87,8 +90,8 @@ class ProfilePage extends StatelessWidget {
                       if (settings.gpa != null)
                         Text(
                           context.tr(
-                            'معدل ${context.digits(settings.gpa!)}',
-                            'GPA ${settings.gpa!}',
+                            'معدل ${context.grade(settings.gpa!)}',
+                            'GPA ${context.grade(settings.gpa!)}',
                           ),
                         ),
                       if (settings.number.isNotEmpty)
@@ -274,6 +277,7 @@ class _ProfileFormState extends State<ProfileForm> {
         CampusPhotoField(
           label: context.tr('انتخاب تصویر', 'Choose photo'),
           image: avatar,
+          fallbackAsset: defaultProfileAvatar,
           onChange: (value) => setState(() => avatar = value),
         ),
         campusTextField(

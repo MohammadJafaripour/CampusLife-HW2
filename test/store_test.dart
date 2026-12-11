@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:campuslife/data/models.dart';
@@ -6,6 +7,44 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   final now = DateTime(2026, 12, 4, 9);
+
+  test(
+    'sets fresh profile defaults and migrates an old sample profile once',
+    () async {
+      final storage = MemoryCampusStorage();
+      final store = CampusStore(storage, clock: () => now);
+      addTearDown(store.dispose);
+      await store.load();
+
+      expect(store.data.settings.name, 'محمد جعفری پور');
+      expect(store.data.settings.gpa, 16.74);
+      final previous = jsonDecode(store.export()) as Map<String, dynamic>;
+      final legacy = previous['settings'] as Map<String, dynamic>;
+      legacy.remove('profileDefaultsVersion');
+      legacy['name'] = 'حسین احمدی';
+      legacy['english'] = 'Hossein Ahmadi';
+      legacy['gpa'] = 18.45;
+      await storage.write(jsonEncode(previous));
+      await store.load();
+      expect(store.data.settings.name, StudentSettings.defaultName);
+      expect(store.data.settings.gpa, StudentSettings.defaultGpa);
+      expect((await storage.read()), contains('"profileDefaultsVersion":1'));
+
+      legacy['gpa'] = 17.5;
+      legacy['avatar'] = 'saved-photo';
+      await store.restore(jsonEncode(previous));
+      expect(store.data.settings.name, StudentSettings.defaultName);
+      expect(store.data.settings.gpa, 17.5);
+      expect(store.data.settings.avatar, 'saved-photo');
+
+      legacy['name'] = 'Other student';
+      legacy['english'] = null;
+      await store.restore(jsonEncode(previous));
+      expect(store.data.settings.name, 'Other student');
+      expect(store.data.settings.gpa, 17.5);
+      expect(store.data.settings.avatar, 'saved-photo');
+    },
+  );
 
   test('serializes edits and persists changes into the next launch', () async {
     final folder = await Directory.systemTemp.createTemp('campuslife-test');

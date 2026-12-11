@@ -314,13 +314,18 @@ class AcademicItem {
 }
 
 class StudentSettings {
+  static const defaultName = 'محمد جعفری پور';
+  static const defaultEnglishName = 'Mohammad Jafaripour';
+  static const defaultGpa = 16.74;
+  static const currentProfileDefaultsVersion = 1;
+
   StudentSettings({
-    this.name = 'حسین احمدی',
-    this.english = 'Hossein Ahmadi',
+    this.name = defaultName,
+    this.english = defaultEnglishName,
     this.major = 'مهندسی کامپیوتر',
     this.faculty = 'دانشکده مهندسی کامپیوتر',
     this.number = '401105797',
-    this.gpa = 18.45,
+    this.gpa = defaultGpa,
     this.avatar,
     this.locale = 'fa',
     this.theme = 'light',
@@ -328,6 +333,7 @@ class StudentSettings {
     this.weekStart = DateTime.saturday,
     this.alerts = false,
     this.reminderMinutes = 60,
+    this.profileDefaultsVersion = currentProfileDefaultsVersion,
   });
   String name;
   String? english;
@@ -342,6 +348,18 @@ class StudentSettings {
   int weekStart;
   bool alerts;
   int reminderMinutes;
+  int profileDefaultsVersion;
+
+  bool migrateProfileDefaults() {
+    if (profileDefaultsVersion >= currentProfileDefaultsVersion) return false;
+    if (name == 'حسین احمدی' && english == 'Hossein Ahmadi') {
+      name = defaultName;
+      english = defaultEnglishName;
+      if (gpa == 18.45) gpa = defaultGpa;
+    }
+    profileDefaultsVersion = currentProfileDefaultsVersion;
+    return true;
+  }
 
   factory StudentSettings.fromJson(Json j) => StudentSettings(
     name: j['name'] as String,
@@ -357,6 +375,7 @@ class StudentSettings {
     weekStart: j['weekStart'] as int,
     alerts: j['alerts'] as bool,
     reminderMinutes: j['reminderMinutes'] as int,
+    profileDefaultsVersion: j['profileDefaultsVersion'] as int? ?? 0,
   );
 
   Json toJson() => {
@@ -373,6 +392,7 @@ class StudentSettings {
     'weekStart': weekStart,
     'alerts': alerts,
     'reminderMinutes': reminderMinutes,
+    'profileDefaultsVersion': profileDefaultsVersion,
   };
 }
 

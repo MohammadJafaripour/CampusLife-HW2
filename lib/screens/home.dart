@@ -83,9 +83,7 @@ class HomePage extends StatelessWidget {
               final cards = [
                 _Metric(
                   context.tr('معدل کل', 'GPA'),
-                  settings.gpa == null
-                      ? '—'
-                      : context.digits(settings.gpa!.toStringAsFixed(2)),
+                  settings.gpa == null ? '—' : context.grade(settings.gpa!),
                   Icons.auto_graph,
                 ),
                 _Metric(

@@ -3,6 +3,11 @@ import 'package:flutter/material.dart';
 extension CampusText on BuildContext {
   bool get persian => Localizations.localeOf(this).languageCode == 'fa';
   String tr(String fa, String en) => persian ? fa : en;
+  String grade(double value) {
+    final number = digits(value.toStringAsFixed(2));
+    return persian ? number.replaceAll('.', '٫') : number;
+  }
+
   String digits(Object value) {
     final text = value.toString();
     if (!persian) return text;

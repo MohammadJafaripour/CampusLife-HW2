@@ -40,12 +40,14 @@ class CampusImage extends StatelessWidget {
     this.height,
     this.width,
     this.fit,
+    this.fallbackAsset,
     super.key,
   });
   final String? encoded;
   final double? height;
   final double? width;
   final BoxFit? fit;
+  final String? fallbackAsset;
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +65,10 @@ class CampusImage extends StatelessWidget {
         return const Icon(Icons.broken_image_outlined);
       }
     }
+    final asset = fallbackAsset;
+    if (asset != null) {
+      return Image.asset(asset, height: height, width: width, fit: fit);
+    }
     return const Icon(Icons.person_outline);
   }
 }
@@ -72,9 +78,11 @@ class CampusPhotoField extends StatelessWidget {
     required this.label,
     required this.image,
     required this.onChange,
+    this.fallbackAsset,
     super.key,
   });
   final String label;
+  final String? fallbackAsset;
   final String? image;
   final ValueChanged<String?> onChange;
 
@@ -84,10 +92,16 @@ class CampusPhotoField extends StatelessWidget {
     runSpacing: 8,
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
-      if (image != null)
+      if (image != null || fallbackAsset != null)
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: CampusImage(image, width: 48, height: 48, fit: BoxFit.cover),
+          child: CampusImage(
+            image,
+            width: 48,
+            height: 48,
+            fit: BoxFit.cover,
+            fallbackAsset: fallbackAsset,
+          ),
         ),
       OutlinedButton.icon(
         label: Text(label),

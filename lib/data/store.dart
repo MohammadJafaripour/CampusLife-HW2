@@ -67,7 +67,11 @@ class CampusStore extends ChangeNotifier {
       _data = mock;
       return;
     }
-    _data = decode(text);
+    final saved = decode(text);
+    if (saved.settings.migrateProfileDefaults()) {
+      await storage.write(jsonEncode(saved.toJson()));
+    }
+    _data = saved;
   }
 
   static CampusData decode(String text) =>
@@ -83,7 +87,11 @@ class CampusStore extends ChangeNotifier {
     return copy;
   });
 
-  Future<void> restore(String text) => _write(() => decode(text));
+  Future<void> restore(String text) => _write(() {
+    final restored = decode(text);
+    restored.settings.migrateProfileDefaults();
+    return restored;
+  });
 
   Future<void> _write(CampusData Function() prepare) {
     final operation = _pending.then((_) async {

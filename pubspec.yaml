@@ -23,6 +23,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/campuslife.png
+    - assets/profile/default-avatar.webp
   fonts:
     - family: Vazirmatn
       fonts:
