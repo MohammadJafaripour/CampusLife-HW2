@@ -30,7 +30,7 @@
 
 ## ساخت خودکار روی گیت‌هاب
 
-تگ `v1.0.0` نقطهٔ تحویل اولیه را مشخص می‌کند. تگ `v1.1.0` نسخهٔ جدید را مشخص می‌کند و با ارسال آن، GitHub Actions از روی همان تگ فایل نصب را می‌سازد. سپس شناسه، نام نمایشی، معماری و امضای فایل بررسی می‌شوند و فایل نصب روی صفحهٔ ریلیز قرار می‌گیرد. کلید امضا در Secrets مخزن نگهداری می‌شود. [صفحهٔ ریلیز](https://github.com/MohammadJafaripour/CampusLife-HW2/releases/tag/v1.1.0) · [گردش کار ساخت](https://github.com/MohammadJafaripour/CampusLife-HW2/actions/workflows/android-release.yml)
+تگ `v1.0.0` نقطهٔ تحویل اولیه را مشخص می‌کند. تگ `v1.1.0` نسخهٔ جدید را مشخص می‌کند و با ارسال آن، GitHub Actions از روی همان تگ فایل نصب را می‌سازد. سپس شناسه، نام نمایشی، معماری و امضای فایل بررسی می‌شوند و فایل نصب روی صفحهٔ ریلیز قرار می‌گیرد. برای اجرای دوباره، می‌توانید همان تگ را در صفحهٔ گردش کار وارد کنید. کلید امضا در Secrets مخزن نگهداری می‌شود. [صفحهٔ ریلیز](https://github.com/MohammadJafaripour/CampusLife-HW2/releases/tag/v1.1.0) · [گردش کار ساخت](https://github.com/MohammadJafaripour/CampusLife-HW2/actions/workflows/android-release.yml)
 
 ## اجرای پروژه از سورس
 
