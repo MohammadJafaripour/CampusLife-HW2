@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'deadlines.dart';
 import 'mock_data.dart';
 import 'models.dart';
 
@@ -55,12 +56,30 @@ class CampusStore extends ChangeNotifier {
   final CampusStorage storage;
   final DateTime Function() now;
   late CampusData _data;
+  DeadlineOverview? _deadlines;
+  final deadlineClock = ValueNotifier(0);
   Future<void> _pending = Future.value();
 
   CampusData get data => _data;
 
+  DeadlineOverview get deadlines {
+    final time = now();
+    final cached = _deadlines;
+    if (cached != null && cached.isCurrent(time)) return cached;
+    return _deadlines = DeadlineOverview(_data, time);
+  }
+
+  void tickDeadlines() => deadlineClock.value++;
+
+  @override
+  void dispose() {
+    deadlineClock.dispose();
+    super.dispose();
+  }
+
   Future<void> load() async {
     final text = await storage.read();
+    _deadlines = null;
     if (text == null) {
       final mock = makeMockData(now());
       await storage.write(jsonEncode(mock.toJson()));
@@ -99,6 +118,7 @@ class CampusStore extends ChangeNotifier {
       next.validate();
       await storage.write(jsonEncode(next.toJson()));
       _data = next;
+      _deadlines = null;
       notifyListeners();
     });
     _pending = operation.then<void>(

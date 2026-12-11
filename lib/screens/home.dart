@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../app_scope.dart';
 import '../data/agenda.dart';
+import '../data/deadlines.dart';
 import '../data/models.dart';
-import '../data/reminders.dart';
 import '../dates.dart';
 import '../design.dart';
 import '../forms.dart';
 import 'agenda_views.dart';
 import 'courses.dart';
 import 'items.dart';
-import 'notification_settings.dart';
+import 'reminders.dart';
 import 'search.dart';
 import 'timetable.dart';
 
@@ -146,6 +146,7 @@ class HomePage extends StatelessWidget {
               child: Text(context.tr('همه تکالیف', 'All assignments')),
             ),
           ),
+          const _DeadlineSummary(),
           for (final entry in upcomingAssignments) ActivityTile(entry.item!),
           if (upcomingAssignments.isEmpty && assignments.isNotEmpty)
             ActivityTile(assignments.first),
@@ -199,15 +200,17 @@ class HomePage extends StatelessWidget {
 }
 
 class _Metric extends StatelessWidget {
-  const _Metric(this.title, this.value, this.icon);
+  const _Metric(this.title, this.value, this.icon, {this.onTap});
   final String title;
   final String value;
   final IconData icon;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return CampusCard(
+      onTap: onTap,
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,6 +229,43 @@ class _Metric extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DeadlineSummary extends StatelessWidget {
+  const _DeadlineSummary();
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.campus;
+    return ListenableBuilder(
+      listenable: store.deadlineClock,
+      builder: (context, _) {
+        final overview = store.deadlines;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (filter, icon) in [
+              (DeadlineFilter.nextSevenDays, Icons.upcoming_outlined),
+              (DeadlineFilter.overdue, Icons.history_toggle_off),
+            ]) ...[
+              if (filter == DeadlineFilter.overdue) const SizedBox(width: 8),
+              Expanded(
+                child: _Metric(
+                  deadlineFilterLabel(context, filter),
+                  context.digits(overview.matching(filter).length),
+                  icon,
+                  onTap: () => openCampusPage(
+                    context,
+                    RemindersPage(initialFilter: filter),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
@@ -250,70 +290,6 @@ class AssignmentsPage extends StatelessWidget {
           if (assignments.isEmpty)
             CampusEmpty(
               title: context.tr('تکلیفی ثبت نشده است.', 'No assignments.'),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class RemindersPage extends StatelessWidget {
-  const RemindersPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final store = context.campus;
-    final now = store.now();
-    final reminders = reminderPlan(
-      store.data,
-      now,
-    ).where((entry) => entry.at.isAfter(now));
-    return Scaffold(
-      appBar: AppBar(
-        title: CampusTitle(
-          context.tr('یادآورها و اعلان‌ها', 'Reminders and notifications'),
-          subtitle: context.tr('اعلان‌های محلی', 'Local notifications'),
-        ),
-        actions: [
-          IconButton(
-            tooltip: context.tr('تنظیمات اعلان‌ها', 'Notification settings'),
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () =>
-                openCampusPage(context, const NotificationSettingsPage()),
-          ),
-        ],
-      ),
-      body: CampusList(
-        children: [
-          if (!store.data.settings.alerts)
-            CampusCard(
-              child: Text(
-                context.tr(
-                  'اعلان دستگاه خاموش است.',
-                  'Device notifications are off.',
-                ),
-              ),
-            ),
-          for (final reminder in reminders.take(40))
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    '${context.calendarDate(reminder.at, weekday: true)} ? ${context.clockTime(reminder.at)}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-                AgendaCard(reminder.entry, showTime: false),
-              ],
-            ),
-          if (reminders.isEmpty)
-            CampusEmpty(
-              title: context.tr(
-                'یادآور آینده‌ای وجود ندارد.',
-                'No upcoming reminders.',
-              ),
             ),
         ],
       ),

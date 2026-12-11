@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -31,6 +33,7 @@ class _CampusLifeState extends State<CampusLife> {
   bool failed = false;
   final navigation = GlobalKey<NavigatorState>();
   AppLifecycleListener? lifecycle;
+  Timer? deadlineTimer;
   LockStatus lock = const LockStatus();
   bool locked = false;
   DateTime? backgroundedAt;
@@ -43,7 +46,10 @@ class _CampusLifeState extends State<CampusLife> {
     super.initState();
     if (native) {
       lifecycle = AppLifecycleListener(
-        onPause: () => backgroundedAt = DateTime.now(),
+        onPause: () {
+          backgroundedAt = DateTime.now();
+          deadlineTimer?.cancel();
+        },
         onResume: onForeground,
       );
       campusPlatform.setMethodCallHandler((call) async {
@@ -77,6 +83,7 @@ class _CampusLifeState extends State<CampusLife> {
       });
       if (native) {
         next.addListener(refreshAlerts);
+        startDeadlineClock();
         refreshAlerts();
         WidgetsBinding.instance.addPostFrameCallback((_) => openReminder());
       }
@@ -89,11 +96,23 @@ class _CampusLifeState extends State<CampusLife> {
   void dispose() {
     if (native) campusPlatform.setMethodCallHandler(null);
     lifecycle?.dispose();
+    deadlineTimer?.cancel();
     store?.dispose();
     super.dispose();
   }
 
+  void startDeadlineClock() {
+    deadlineTimer?.cancel();
+    if (store == null) return;
+    store?.tickDeadlines();
+    deadlineTimer = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => store?.tickDeadlines(),
+    );
+  }
+
   Future<void> onForeground() async {
+    startDeadlineClock();
     refreshAlerts();
     final paused = backgroundedAt;
     backgroundedAt = null;
